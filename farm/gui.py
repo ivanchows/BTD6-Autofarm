@@ -1318,7 +1318,7 @@ class App:
         p = ImageTk.PhotoImage(compose(plate(t.width + 50, t.height + 26, fill="#0b2350"), (t, "center")))
         self.keep.append(p)
         i = self.cv.create_image(W // 2, H - 64, image=p, anchor="s")
-        self.root.after(5000, lambda: self.cv.delete(i))
+        self.root.after(5000 + 60 * len(msg), lambda: self.cv.delete(i))     # long errors stay up to read
 
     def on_close(self):
         if self.running():

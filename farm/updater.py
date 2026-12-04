@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import traceback
 import urllib.request
 import zipfile
 
@@ -47,6 +49,27 @@ def _same(a, b):
         return f.read() == g.read()
 
 
+LOG_FILE = os.path.join(HERE, "update.log")
+SKIPPED = []
+
+
+def _log(text):
+    try:
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text.rstrip() + "\n")
+    except OSError:
+        pass
+
+
+def _skip(name, e):
+    """A file the update couldn't write. Code (.py) can't be left out: the farm would run half old,
+    half new. Anything else (Autofarm.exe, a picture) is skipped and the rest goes on."""
+    if name.lower().endswith(".py"):
+        raise e
+    SKIPPED.append(name)
+    _log(f"skipped {name}: {type(e).__name__}: {e}")
+
+
 def _copy_tree(src, dst):
     for d, dirs, files in os.walk(src):
         dirs[:] = [x for x in dirs if x not in KEEP_DIRS]
@@ -54,7 +77,10 @@ def _copy_tree(src, dst):
         os.makedirs(to, exist_ok=True)
         for f in files:
             if not any(fnmatch.fnmatch(f.lower(), k.lower()) for k in KEEP_FILES):
-                shutil.copy2(os.path.join(d, f), os.path.join(to, f))
+                try:
+                    shutil.copy2(os.path.join(d, f), os.path.join(to, f))
+                except OSError as e:
+                    _skip(os.path.relpath(os.path.join(d, f), src), e)
 
 
 def _swap_exe(src):
@@ -156,28 +182,43 @@ def update():
         have = ""
     if sha and sha == have:
         return 0, "Up to date."
+    SKIPPED.clear()
     tmp = tempfile.mkdtemp(prefix="btd6farm_update_")
     try:
         z = os.path.join(tmp, "update.zip")
         req = urllib.request.Request(f"https://github.com/{REPO}/archive/{sha}.zip", headers=AGENT)
         with urllib.request.urlopen(req, timeout=120) as r, open(z, "wb") as f:
             shutil.copyfileobj(r, f)
+        # One file at a time: antivirus often blocks Autofarm.exe while it unpacks, and that one
+        # file used to fail the whole update as "check your internet" (players, 2026-12-04).
         with zipfile.ZipFile(z) as zf:
-            zf.extractall(os.path.join(tmp, "x"))
+            for m in zf.infolist():
+                try:
+                    zf.extract(m, os.path.join(tmp, "x"))
+                except OSError as e:
+                    _skip(m.filename, e)
         tops = os.listdir(os.path.join(tmp, "x"))
         src = os.path.join(tmp, "x", tops[0]) if len(tops) == 1 else ""
         if not os.path.isfile(os.path.join(src, "farm", "watchdog.py")):
             return 1, "The download looks wrong. Nothing was updated."
         _copy_tree(src, ROOT)
-        _swap_exe(src)
+        try:
+            _swap_exe(src)
+        except OSError as e:
+            _skip("Autofarm.exe", e)
         _tidy()
         with open(VERSION_FILE, "w", encoding="utf-8") as f:
             f.write(sha)
+        _log(f"updated to {sha}")
+        if SKIPPED:
+            return 2, f"Updated. {len(SKIPPED)} file(s) were blocked (antivirus?): see farm\\update.log."
         return 2, "Updated. Your stats and settings were kept."
-    except PermissionError:
-        return 1, "Copying failed (is the farm still running? Stop it and try again)."
+    except PermissionError as e:
+        _log(traceback.format_exc())
+        return 1, f"Copying failed: {os.path.basename(str(e.filename or e))}. Stop the farm, close other windows on that file, try again."
     except Exception as e:
-        return 1, f"Update failed: {_why(e)}."
+        _log(traceback.format_exc())
+        return 1, f"Update failed: {_why(e)}. Details: farm\\update.log."
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
