@@ -90,6 +90,37 @@ def _tidy():
             shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.remove(old)
 
 
+def latest_sha():
+    """The newest commit on main. GitHub's API allows 60 asks an hour per internet connection, which a
+    shared one (school, VPN) runs out of: then git's own ref list, which has no such limit."""
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/commits/main",
+                                     headers={**AGENT, "Accept": "application/vnd.github.sha"})
+        sha = urllib.request.urlopen(req, timeout=10).read().decode().strip()
+        if len(sha) == 40:
+            return sha
+    except Exception:
+        pass
+    req = urllib.request.Request(f"https://github.com/{REPO}.git/info/refs?service=git-upload-pack", headers=AGENT)
+    body = urllib.request.urlopen(req, timeout=15).read().decode("latin-1")
+    for line in body.splitlines():
+        if line.rstrip().endswith("refs/heads/main"):
+            return line.split()[0][-40:]
+    raise ValueError("GitHub sent no version")
+
+
+def _why(e):
+    """A short reason a player can act on."""
+    t = f"{type(e).__name__}: {e}"
+    if "CERTIFICATE" in t.upper() or "SSL" in t.upper():
+        return "your antivirus or network blocks GitHub's secure connection"
+    if "403" in t or "429" in t:
+        return "GitHub says too many checks from this internet, try again in an hour"
+    if "getaddrinfo" in t or "URLError" in t or "timed out" in t:
+        return "can't reach GitHub, check your internet"
+    return t[:120]
+
+
 def check():
     """Is there a newer version? Downloads nothing. (code, message): 3 yes, 0 no, 1 couldn't check."""
     if os.path.isdir(os.path.join(ROOT, ".git")) and shutil.which("git"):
@@ -98,11 +129,9 @@ def check():
         n = _git("rev-list", "--count", "HEAD..@{u}").stdout.strip()
         return (3, "Update ready.") if n.isdigit() and int(n) > 0 else (0, "Up to date.")
     try:
-        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/commits/main",
-                                     headers={**AGENT, "Accept": "application/vnd.github.sha"})
-        sha = urllib.request.urlopen(req, timeout=10).read().decode().strip()
-    except Exception:
-        return 1, "Couldn't check for updates (offline?)."
+        sha = latest_sha()
+    except Exception as e:
+        return 1, f"Couldn't check for updates ({_why(e)})."
     try:
         have = open(VERSION_FILE, encoding="utf-8").read().strip()
     except OSError:
@@ -118,11 +147,9 @@ def update():
             return 1, "git pull failed (files changed here?). Nothing was updated."
         return (2, "Updated.") if _git("rev-parse", "HEAD").stdout.strip() != before else (0, "Up to date.")
     try:
-        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/commits/main",
-                                     headers={**AGENT, "Accept": "application/vnd.github.sha"})
-        sha = urllib.request.urlopen(req, timeout=10).read().decode().strip()
-    except Exception:
-        return 1, "Couldn't check for updates (offline?)."
+        sha = latest_sha()
+    except Exception as e:
+        return 1, f"Couldn't check for updates ({_why(e)})."
     try:
         have = open(VERSION_FILE, encoding="utf-8").read().strip()
     except OSError:
@@ -150,7 +177,7 @@ def update():
     except PermissionError:
         return 1, "Copying failed (is the farm still running? Stop it and try again)."
     except Exception as e:
-        return 1, f"Update failed: {e}. Check your internet and try again."
+        return 1, f"Update failed: {_why(e)}."
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
