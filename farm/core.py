@@ -72,7 +72,7 @@ CARDS_CONTINUE = [(960, 1010, (79, 217, 0), 40)]
 TITLE = [(960, 940, (114, 232, 0), 40), (1020, 966, (255, 255, 255), 20),
          (880, 975, (12, 74, 0), 30)]                          # start screen: green START
 START_BTN = (960, 966)
-HOME = [(930, 945, (144, 227, 0), 40), (990, 900, (47, 222, 0), 40), (80, 1000, (2, 103, 159), 40)]
+HOME = [(930, 945, (144, 227, 0), 40), (990, 900, (47, 222, 0), 40), (40, 1000, (0, 212, 254), 40)]   # Play + the exit button (redrawn in the Dec 2026 update)
 
 # Clicks
 OK_BTN = (958, 760)
@@ -85,7 +85,7 @@ EVENT_BACK_BTN = (78, 58)
 CONTINUE_BTN = (958, 1000)
 RESTART_CONFIRM_BTN = (1135, 730)
 # Menu screens on the way to the map
-MAP_SELECT = [(78, 165, (0, 207, 255), 40)]                    # search button
+MAP_SELECT = [(78, 185, (0, 199, 255), 40), (124, 166, (0, 207, 255), 40)]    # search button (moved right in the Dec 2026 update)
 EXPERT_PAGE = [(1181, 757, (64, 159, 255), 40)]                # page dot: Tricky Tracks page
 INFERNAL_PAGE = [(1218, 757, (64, 159, 255), 40)]              # page dot: Infernal page
 DIFFICULTY = [(530, 600, (156, 120, 66), 30), (860, 600, (156, 120, 66), 30), (78, 55, (255, 255, 255), 30)]   # the reward plaques' frames, not their words
