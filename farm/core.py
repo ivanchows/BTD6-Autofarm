@@ -268,15 +268,6 @@ def game_ok():
     return True
 
 
-_rect = client_rect()
-if _rect is None:
-    HWND = None
-    if not (game_process_alive() and wait_for_window(240)):
-        relaunch()
-else:
-    HWND, OX, OY, W, H = _rect
-
-
 def scr(x, y):
     return OX + round(x * W / 1920), OY + round(y * H / 1080)
 
@@ -497,6 +488,17 @@ def in_front():
     STATS["progress"] = time.time()     # paused on purpose: don't let the watchdog call it stuck
     STATS["status"] = "paused (game not in front)"
     return False
+
+
+# Find the game, or start it. Down here, below in_front, grab, click and matches: a relaunch at
+# startup uses them all (it crashed with "in_front is not defined" when this sat above them).
+_rect = client_rect()
+if _rect is None:
+    HWND = None
+    if not (game_process_alive() and wait_for_window(240)):
+        relaunch()
+else:
+    HWND, OX, OY, W, H = _rect
 
 
 # ---------------------------------------------------------------- stats
@@ -1237,7 +1239,7 @@ def event_btn(im=None):
         rows.append((y, n))
     best = max(range(len(rows) - 6), key=lambda i: sum(n for _, n in rows[i:i + 7]))
     if sum(n for _, n in rows[best:best + 7]) < 40:
-        return EVENT_BTN
+        return None             # no pumpkin: no Collection Event on (it ended, 2026-12-03)
     return (1840, rows[best + 3][0])
 EVENT_PLAY_BTN = (1810, 960)
 BONUS_TILE = (535, 655)         # 4th tile of the event's map list: always an Expert map
@@ -1285,13 +1287,24 @@ def bonus_open(map_name):
     # the farm that switched here left the event's map list open: carry on from it
     name = None if matches(im, HOME) else bonus_name(im)
     if name is None:
+        # No event on (no pumpkin), or its screen won't open: play this map off the Expert list.
+        # It used to return False here and loop on the home screen for good (user, 2026-12-03).
+        btn = event_btn()
+        if btn is None:
+            print("bonus: no Collection Event on, playing the map from the Expert list")
+            return "expert"
         for _ in range(4):
-            press(*event_btn())
+            press(*btn)
             if wait_for(EVENT, 3):
                 break
         else:
-            print("bonus: event screen did not come up")
-            return False
+            print("bonus: event screen did not come up, playing the map from the Expert list")
+            for _ in range(3):          # whatever opened instead: back to home
+                if matches(grab(), HOME):
+                    break
+                click(78, 55)
+                wait(2)
+            return "expert"
         press(*EVENT_PLAY_BTN)
         for _ in range(6):
             wait(1)
