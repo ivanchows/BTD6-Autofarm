@@ -57,7 +57,7 @@ ALCH_PATH = (2, 0, 0)
 IN_GAME = [(1685, 62, (54, 207, 0), 40)]                       # green UPGRADES button
 DEFLATION_POPUP = [(900, 740, (114, 232, 0), 40), (1020, 780, (59, 214, 0), 40),
                    (520, 480, (98, 151, 216), 40)]             # "Start at round 31" + OK
-VICTORY_STATS = [(880, 880, (116, 232, 3), 40), (1040, 935, (53, 211, 0), 40),
+VICTORY_STATS = [(880, 880, (116, 232, 3), 40), (1000, 925, (59, 214, 0), 40),   # Next (smaller since the Dec 2026 update)
                  (680, 140, (247, 117, 38), 40), (1240, 140, (247, 117, 38), 40)]   # Next + the banner's ends, not its word
 VICTORY_MENU = [(1200, 820, (113, 232, 0), 40), (560, 460, (102, 153, 217), 40)]  # Home/Review/Freeplay
 # yellow Restart + the blue panel (never a pixel on the DEFEAT banner: its word changes with the language)
