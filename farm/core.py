@@ -72,7 +72,7 @@ CARDS_CONTINUE = [(960, 1010, (79, 217, 0), 40)]
 TITLE = [(960, 940, (114, 232, 0), 40), (1020, 966, (255, 255, 255), 20),
          (880, 975, (12, 74, 0), 30)]                          # start screen: green START
 START_BTN = (960, 966)
-HOME = [(930, 945, (144, 227, 0), 40), (990, 900, (47, 222, 0), 40), (40, 1000, (0, 212, 254), 40)]   # Play + the exit button (redrawn in the Dec 2026 update)
+HOME = [(930, 945, (144, 227, 0), 40), (990, 900, (47, 222, 0), 40), (965, 945, (255, 255, 255), 30)]   # the Play button only: green + its white arrow. Never the exit button in the corner: the Dec 2026 update redrew it, so players on the old and new game differ (user, 2026-12-06)
 
 # Clicks
 OK_BTN = (958, 760)
@@ -85,7 +85,7 @@ EVENT_BACK_BTN = (78, 58)
 CONTINUE_BTN = (958, 1000)
 RESTART_CONFIRM_BTN = (1135, 730)
 # Menu screens on the way to the map
-MAP_SELECT = [(78, 185, (0, 199, 255), 40), (124, 166, (0, 207, 255), 40)]    # search button (moved right in the Dec 2026 update)
+MAP_SELECT = [(78, 185, (0, 199, 255), 45)]     # search button: inside it before and after the Dec 2026 update moved it right
 EXPERT_PAGE = [(1181, 757, (64, 159, 255), 40)]                # page dot: Tricky Tracks page
 INFERNAL_PAGE = [(1218, 757, (64, 159, 255), 40)]              # page dot: Infernal page
 DIFFICULTY = [(530, 600, (156, 120, 66), 30), (860, 600, (156, 120, 66), 30), (78, 55, (255, 255, 255), 30)]   # the reward plaques' frames, not their words
@@ -1485,7 +1485,28 @@ def clear_popup(n):
         click(78, 55)
         return
     print("unknown screen, clicking through")
+    save_unknown()
     click(960, 200)
+
+
+UNKNOWN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unknown")
+_unknown_at = {"t": 0.0}
+
+
+def save_unknown():
+    """Keep a picture of a screen the farm didn't know (farm\\unknown, the last 30), so a game update
+    that redraws a screen can be fixed from the picture instead of a guess (user, 2026-12-08)."""
+    if time.time() - _unknown_at["t"] < 20:
+        return
+    _unknown_at["t"] = time.time()
+    try:
+        os.makedirs(UNKNOWN_DIR, exist_ok=True)
+        grab().save(os.path.join(UNKNOWN_DIR, time.strftime("%Y%m%d_%H%M%S.png")))
+        old = sorted(os.listdir(UNKNOWN_DIR))[:-30]
+        for f in old:
+            os.remove(os.path.join(UNKNOWN_DIR, f))
+    except OSError:
+        pass
 
 
 BACK_ARROW = [(110, 30, (0, 221, 255), 30), (78, 88, (0, 193, 255), 30), (60, 55, (255, 255, 255), 20)]   # the menus' top-left back button
