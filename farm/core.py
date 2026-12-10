@@ -572,6 +572,12 @@ def _gray(c):
     return [g, g.resize((g.width * 2, g.height * 2))]
 
 
+def _dark_text(c):
+    """White text as black on a white page, two thresholds."""
+    g = c.convert("L")
+    return [ImageOps.expand(g.point(lambda p, t=t: 0 if p > t else 255), 30, fill=255) for t in (170, 200)]
+
+
 def _green(c):
     """Monkey Money: keep the green digits, drop the leading "$" (OCR reads it as 9 or 5)."""
     c = c.convert("RGB")
@@ -601,6 +607,11 @@ def read_home(im):
     try:
         lvl = _read(im, (140, 20, 240, 95), r"(\d+)", _gray)
         xp = _read(im, (230, 30, 520, 85), r"([\d,]+)/([\d,]+)", _gray)
+        if not xp:
+            # Windows OCR drops some whole lines ("417,555/10,000,000" read as nothing, 2026-12-09)
+            # but reads the part up to the slash every time: the XP from that, the target as last read
+            got = _read(im, (240, 25, 405, 90), r"(\d[\d,]*)/", _dark_text)
+            xp = got and [got[0], _home.get("need")]
         mm = _read(im, (1690, 35, 1845, 85), r"(\d{1,3}(?:,\d{3})+)", _green)
     except Exception as e:
         print("ocr failed:", e)
@@ -1617,6 +1628,8 @@ def farm():
                 running = False
                 continue
             print("home -> back into the map")
+            running = False         # a game opened from home is a new one: place the towers again
+                                    # (left True after a win, game 2 sat with nothing placed, 2026-12-09)
             STATS["status"] = "reading stats"
             read_home(im)
             STATS["status"] = f"loading {MAP_NAME}"
