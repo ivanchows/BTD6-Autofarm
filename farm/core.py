@@ -1507,8 +1507,8 @@ _unknown_at = {"t": 0.0}
 def save_unknown():
     """Keep a picture of a screen the farm didn't know (farm\\unknown, the last 30), so a game update
     that redraws a screen can be fixed from the picture instead of a guess (user, 2026-12-08)."""
-    if time.time() - _unknown_at["t"] < 20:
-        return
+    if time.time() - _unknown_at["t"] < 20 or user32.GetForegroundWindow() != HWND:
+        return          # another window in front: the grab would be that window (YouTube, 2026-12-09)
     _unknown_at["t"] = time.time()
     try:
         os.makedirs(UNKNOWN_DIR, exist_ok=True)
