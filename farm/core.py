@@ -69,8 +69,8 @@ EVENT = [(100, 500, (87, 61, 103), 30), (1700, 800, (86, 60, 102), 30),
 INSTA_REVEAL = [(960, 262, (255, 217, 0), 40), (700, 262, (153, 17, 18), 50)]  # "INSTA MONKEY!" banner
 INSTA_CARDS = [(100, 100, (18, 20, 23), 12), (960, 250, (18, 20, 23), 12), (1800, 900, (18, 20, 23), 12)]
 CARDS_CONTINUE = [(960, 1010, (79, 217, 0), 40)]
-TITLE = [(960, 940, (114, 232, 0), 40), (1020, 966, (255, 255, 255), 20),
-         (880, 975, (12, 74, 0), 30)]                          # start screen: green START
+TITLE = [(845, 935, (114, 232, 0), 40), (1070, 935, (114, 232, 0), 40), (1020, 966, (255, 255, 255), 20),
+         (880, 975, (12, 74, 0), 30)]      # start screen: green START (both ends; the Dec 2026 update's text covers the middle)
 START_BTN = (960, 966)
 HOME = [(930, 945, (144, 227, 0), 40), (990, 900, (47, 222, 0), 40), (965, 945, (255, 255, 255), 30)]   # the Play button only: green + its white arrow. Never the exit button in the corner: the Dec 2026 update redrew it, so players on the old and new game differ (user, 2026-12-06)
 
