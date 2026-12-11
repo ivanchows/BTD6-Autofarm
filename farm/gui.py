@@ -1153,8 +1153,6 @@ class App:
         self.prefs["reload"] = not self.prefs.get("reload", True)
         self.save_prefs()
         self.paint_reload()
-        if self.running():
-            self.toast("Takes effect the next time you press START.")
 
     def paint_reload(self):
         on = self.prefs.get("reload", True)

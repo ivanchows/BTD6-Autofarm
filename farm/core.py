@@ -207,8 +207,14 @@ def game_age():
 def reload_if_old():
     """Between games only, on the home screen: after RELOAD_AFTER, restart BTD6 through Steam.
     True if it did. The farm then comes back through the start and home screens as after a crash."""
-    if os.environ.get("BTD6_NO_RELOAD"):       # the app's RELOAD OFF
+    if os.environ.get("BTD6_NO_RELOAD"):       # the app's RELOAD OFF when START was pressed
         return False
+    try:        # ...or switched off since: read it live (it used to wait for the next START, 2026-12-10)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui.json"), encoding="utf-8") as f:
+            if json.load(f).get("reload", True) is False:
+                return False
+    except (OSError, ValueError):
+        pass
     age = game_age()
     if age is None or age < RELOAD_AFTER:
         return False
@@ -490,8 +496,15 @@ def in_front():
     return False
 
 
-# Find the game, or start it. Down here, below in_front, grab, click and matches: a relaunch at
-# startup uses them all (it crashed with "in_front is not defined" when this sat above them).
+# ---------------------------------------------------------------- stats
+STATS = {"start": time.time(), "wins": 0, "losses": 0, "xp": 0, "mm": 0, "candy": 0,
+         "afk": bool(os.environ.get("BTD6_AFK")),     # `watchdog.py <map> afk`, or Numpad 2
+         "run_start": None, "last_run": None, "status": "starting"}
+_home = {}   # last OCR read of the home screen: level, xp, need, mm
+
+# Find the game, or start it. Down here, below in_front, grab, click, matches and STATS: a relaunch at
+# startup uses them all (it crashed with "in_front is not defined" when this sat above them,
+# and "STATS is not defined" with BTD6 closed at start, 2026-12-10).
 _rect = client_rect()
 if _rect is None:
     HWND = None
@@ -499,13 +512,6 @@ if _rect is None:
         relaunch()
 else:
     HWND, OX, OY, W, H = _rect
-
-
-# ---------------------------------------------------------------- stats
-STATS = {"start": time.time(), "wins": 0, "losses": 0, "xp": 0, "mm": 0, "candy": 0,
-         "afk": bool(os.environ.get("BTD6_AFK")),     # `watchdog.py <map> afk`, or Numpad 2
-         "run_start": None, "last_run": None, "status": "starting"}
-_home = {}   # last OCR read of the home screen: level, xp, need, mm
 
 
 def load_state():
